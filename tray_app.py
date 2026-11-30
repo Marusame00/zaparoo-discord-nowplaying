@@ -103,6 +103,7 @@ class Tray:
         self.on_action = on_action
         self.hwnd = None
         self._icons = {}
+        self._last = None
         self._thread = None
         self._ready = threading.Event()
         self._wndproc = WNDPROC(self._handle_message)
@@ -181,12 +182,22 @@ class Tray:
         tip = "%s - %s" % (APP_NAME, "On" if enabled else "Off")
         if enabled and status:
             tip += " | " + status
+        tip = tip[:127]
+
+        # Explorer caches tray icons by (hWnd, uID), so a delete+add is needed to
+        # force a repaint. Doing that on every event made the icon flicker and
+        # sometimes stay stale, so only touch it when something actually changed.
+        icon_name = "on" if enabled else "off"
+        if self._last == (icon_name, tip):
+            return
+        self._last = (icon_name, tip)
+
         nid = self._nid()
         shell32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid))
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
         nid.uCallbackMessage = WM_TRAY
-        nid.hIcon = self._icons["on" if enabled else "off"]
-        nid.szTip = tip[:127]
+        nid.hIcon = self._icons[icon_name]
+        nid.szTip = tip
         shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(nid))
 
     def _show_menu(self):
@@ -287,6 +298,15 @@ def main():
             engine.stop()
             with state["lock"]:
                 state["status"] = ""
+        # Persist the toggle so it survives a restart instead of defaulting to on.
+        try:
+            zaparoo_core.save_config({
+                "zaparoo_host": engine.host,
+                "discord_client_id": engine.client_id,
+                "enabled": enabled,
+            })
+        except OSError as e:
+            log("could not save enabled state: %s" % e)
         tray.refresh()
 
     def drain_events():
