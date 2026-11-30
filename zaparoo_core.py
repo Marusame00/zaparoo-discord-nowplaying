@@ -52,6 +52,7 @@ CONFIG_PATH = os.path.join(SCRIPT_DIR, "config.json")
 DEFAULT_CLIENT_ID = "1562535128549429289"
 RECONNECT_DELAY_SECONDS = 5
 HTTP_TIMEOUT_SECONDS = 10
+IPC_TIMEOUT_SECONDS = 45
 API_PATH = "/api/v0.1"
 
 OP_HANDSHAKE = 0
@@ -160,6 +161,8 @@ class DiscordIPC:
         self.pipe = None
 
     def connect(self):
+        if self.pipe is not None:
+            self.close()
         last_error = None
         for path in DISCORD_PIPES:
             try:
@@ -209,7 +212,7 @@ class DiscordIPC:
         body = self._read_exact(length) if length else b""
         return opcode, json.loads(body) if body else {}
 
-    def _read_exact(self, n, timeout=HTTP_TIMEOUT_SECONDS):
+    def _read_exact(self, n, timeout=IPC_TIMEOUT_SECONDS):
         buf = b""
         deadline = time.time() + timeout
         handle = None
@@ -267,6 +270,12 @@ class Engine:
 
     def stop(self):
         self._stop.set()
+        resp = self._resp
+        if resp is not None:
+            try:
+                resp.close()
+            except Exception:
+                pass
         if self._thread:
             self._thread.join(timeout=6)
 
@@ -299,17 +308,13 @@ class Engine:
             pass
         ipc.close()
 
-    @staticmethod
-    def _read_events(url, out, stop_reader):
+    def _read_events(self, url, out, stop_reader):
         """Reader thread: pumps SSE lines into a queue. Never touches the pipe."""
         resp = None
         try:
             req = urllib.request.Request(url, headers={"Accept": "text/event-stream"})
             resp = urllib.request.urlopen(req)
-            try:
-                resp.fp.raw._sock.settimeout(1.0)
-            except AttributeError:
-                pass
+            self._resp = resp
             while not stop_reader.is_set():
                 try:
                     line = resp.readline()
@@ -328,6 +333,7 @@ class Engine:
                     resp.close()
                 except Exception:
                     pass
+            self._resp = None
             out.put(None)
 
     def _session(self, ipc):
