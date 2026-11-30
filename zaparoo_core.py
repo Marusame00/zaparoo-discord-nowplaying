@@ -50,6 +50,7 @@ else:
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "config.json")
 
 DEFAULT_CLIENT_ID = "1562535128549429289"
+DEFAULT_API_PORT = 7497
 RECONNECT_DELAY_SECONDS = 5
 HTTP_TIMEOUT_SECONDS = 10
 IPC_TIMEOUT_SECONDS = 45
@@ -67,6 +68,24 @@ LARGE_IMAGE_TEXT = "MiSTer FPGA"
 
 # ---------------------------------------------------------------- config
 
+def normalize_host(value):
+    """Accept what people actually type: '192.168.0.14', 'mister', 'http://x:7497'.
+
+    Adds a scheme when missing and the default Zaparoo port when no port is given,
+    so a bare IP or hostname still works.
+    """
+    host = (value or "").strip().rstrip("/")
+    if not host:
+        return ""
+    if "://" not in host:
+        host = "http://" + host
+    scheme, _, rest = host.partition("://")
+    authority = rest.split("/", 1)[0]
+    if ":" not in authority:
+        host = "%s://%s:%d" % (scheme, authority, DEFAULT_API_PORT)
+    return host
+
+
 def load_config():
     config = {"zaparoo_host": "", "discord_client_id": DEFAULT_CLIENT_ID}
     if os.path.isfile(CONFIG_PATH):
@@ -76,7 +95,7 @@ def load_config():
         except (OSError, ValueError):
             pass
 
-    host = os.environ.get("ZAPAROO_HOST", config.get("zaparoo_host", "")).rstrip("/")
+    host = normalize_host(os.environ.get("ZAPAROO_HOST", config.get("zaparoo_host", "")))
     client_id = os.environ.get("DISCORD_CLIENT_ID", config.get("discord_client_id", ""))
     config["zaparoo_host"] = host
     config["discord_client_id"] = str(client_id or DEFAULT_CLIENT_ID)

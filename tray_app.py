@@ -368,7 +368,7 @@ def main():
         result.grid(row=4, column=0, columnspan=2, sticky="w", pady=(0, 10))
 
         def test():
-            host = host_var.get().strip().rstrip("/")
+            host = zaparoo_core.normalize_host(host_var.get())
             result.configure(text="Testing...", foreground="#555555")
 
             def work():
@@ -386,7 +386,7 @@ def main():
 
         def save():
             new_cfg = {
-                "zaparoo_host": host_var.get().strip().rstrip("/"),
+                "zaparoo_host": zaparoo_core.normalize_host(host_var.get()),
                 "discord_client_id": id_var.get().strip() or zaparoo_core.DEFAULT_CLIENT_ID,
                 "enabled": state["enabled"],
             }
