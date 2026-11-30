@@ -7,3 +7,15 @@ __pycache__/
 
 # Local run log
 run.log
+nowplaying.log
+dbg.log
+
+# PyInstaller output
+build/
+dist/
+*.spec
+build_pyinstaller.log
+
+# Generated tray icons
+on.ico
+off.ico

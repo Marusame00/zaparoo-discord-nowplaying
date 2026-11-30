@@ -121,16 +121,45 @@ file, if you prefer.
 
 ### 4. Run it
 
+Two ways to run it, same engine underneath:
+
+**Tray app (recommended).** Sits in the Windows notification area with an on/off
+icon, a right-click menu, and a settings dialog:
+
+```
+python tray_app.py
+```
+
+- **Left-click** the icon to toggle it on or off.
+- **Right-click** for the menu: Enabled, the current status, Settings..., Open log,
+  Exit.
+- The icon is a green play badge when on, a grey pause badge when off.
+- `python tray_app.py --settings` opens the settings dialog straight away.
+
+**Console version.** Prints each status change to the window and nothing else:
+
 ```
 python zaparoo_discord_nowplaying.py
 ```
 
-Leave the window open while you play. It automatically reconnects if Discord
-restarts, the MiSTer reboots, or the network drops — you don't need to restart it
-yourself for those.
+Either way, leave it running while you play. It reconnects automatically if Discord
+restarts, the MiSTer reboots, or the network drops.
 
 To have it start automatically when you log into Windows, put a shortcut to it in
 the `shell:startup` folder (type that into the Windows Run dialog to open it).
+
+### 5. Optional: build a standalone .exe
+
+If you would rather not have Python installed on the machine that runs this:
+
+```
+python -m pip install pyinstaller
+python -m PyInstaller --noconfirm --onefile --windowed --name MiSTerNowPlaying tray_app.py
+```
+
+The result is `dist/MiSTerNowPlaying.exe`. Put `config.json` next to the exe — it
+reads the file from its own folder, not the working directory. The tray icons are
+generated on first run, so there is nothing else to copy.
 
 ## Troubleshooting
 
@@ -141,6 +170,8 @@ the `shell:startup` folder (type that into the Windows Run dialog to open it).
 | `403 remote access disabled` | Your PC's IP isn't in Zaparoo's `allowed_ips`, or Zaparoo wasn't restarted after you edited it. |
 | Status never appears, no errors | Discord Settings -> Activity Privacy -> "Display current activity as a status message" is turned off. |
 | Logo still shows "?" | Art asset uploads can take a few minutes to propagate after saving in the developer portal. |
+| Tray icon missing | It may be in the hidden-icons overflow next to the clock. Drag it onto the taskbar to pin it. |
+| Tray app does nothing on launch | Check `nowplaying.log` next to the script (or use Open log in the tray menu). |
 
 ## Limitations
 
