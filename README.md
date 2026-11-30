@@ -13,6 +13,14 @@ This is a status on your own profile, not a channel message. There is no bot, no
 webhook, and nothing posted anywhere. It only updates a field that is already part
 of your Discord account (your current activity).
 
+## Download
+
+Grab the standalone Windows build from the
+[latest release](https://github.com/Marusame00/zaparoo-discord-nowplaying/releases/latest):
+`MiSTerNowPlaying.exe` plus `config.example.json`. No Python needed — put
+`config.json` next to the exe and run it. The source is in the same release as an
+auto-generated zip/tar.gz, and running from source is described below.
+
 > **AI disclosure:** This project's code, docs, and the linked Discord Application's
 > description/tags were written with the help of an AI coding assistant. Testing
 > against real Zaparoo/Discord instances was done, but review the code yourself
