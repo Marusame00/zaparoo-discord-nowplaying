@@ -46,6 +46,24 @@ auto-generated zip/tar.gz, and running from source is described below.
 | **Discord desktop app** (on the same PC) | Receives the status update from this script over a local connection and displays it. | Rich Presence is a *local* Discord feature — only the Discord app running on your own PC can set your status this way. There's no remote/cloud path for it. |
 | **Discord "Application"** (discord.com, one-time) | A registered ID that identifies which name and logo your status uses. | Discord requires every Rich Presence update to say which registered app it's coming from — that's where the "MiSTer" name and logo are attached. |
 
+## Does MiSTer Companion need to be running?
+
+**No, not for this script.** MiSTer Companion is a separate monitoring app that runs
+on your PC; this script never talks to it. It opens no listening ports, and the
+script's traffic goes straight from your PC to the MiSTer on port 7497:
+
+```
+TCP  192.168.0.11:55719  192.168.0.14:7497  ESTABLISHED
+```
+
+That connection belongs to `MiSTerNowPlaying.exe`, not to Companion. So you can close
+Companion and the status will keep updating.
+
+If Zaparoo ever seems unreachable, the cause is on the MiSTer side, not Companion:
+the Zaparoo service has stopped. Check `Y:\zaparoo\core.log` and restart Zaparoo from
+the MiSTer Scripts menu. This script retries every 5 seconds and reconnects on its
+own once Zaparoo is back.
+
 ## Requirements
 
 - Zaparoo Core running on the MiSTer (you already have this if you use Zaparoo).
