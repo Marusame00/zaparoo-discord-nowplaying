@@ -309,6 +309,10 @@ def main():
             log("could not save enabled state: %s" % e)
         tray.refresh()
 
+    def restart_engine():
+        engine.stop()
+        engine.start()
+
     def drain_events():
         try:
             while True:
@@ -397,10 +401,11 @@ def main():
                 return
             engine.host = new_cfg["zaparoo_host"]
             engine.client_id = new_cfg["discord_client_id"]
-            if state["enabled"]:
-                engine.stop()
-                engine.start()
+            # Close the dialog first, then restart the engine off the UI thread so
+            # the window never waits on the worker.
             win.destroy()
+            if state["enabled"]:
+                threading.Thread(target=restart_engine, daemon=True).start()
 
         buttons = ttk.Frame(frame)
         buttons.grid(row=5, column=0, columnspan=2, sticky="we")

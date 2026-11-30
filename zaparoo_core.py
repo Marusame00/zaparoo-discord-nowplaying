@@ -279,6 +279,7 @@ class Engine:
         self._thread = None
         self._ipc = None
         self._resp = None
+        self._sock = None
 
     def start(self):
         if self._thread and self._thread.is_alive():
@@ -289,11 +290,15 @@ class Engine:
 
     def stop(self):
         self._stop.set()
-        resp = self._resp
-        if resp is not None:
+        # Shut the socket down rather than closing the response here: close()
+        # blocks until the pending read finishes (measured 63s), which froze the
+        # tray UI when Save called this on the Tk main thread. shutdown() returns
+        # immediately and unblocks the reader, whose finally clause closes it.
+        sock = self._sock
+        if sock is not None:
             try:
-                resp.close()
-            except Exception:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
                 pass
         if self._thread:
             self._thread.join(timeout=6)
@@ -334,6 +339,10 @@ class Engine:
             req = urllib.request.Request(url, headers={"Accept": "text/event-stream"})
             resp = urllib.request.urlopen(req)
             self._resp = resp
+            try:
+                self._sock = resp.fp.raw._sock
+            except AttributeError:
+                self._sock = None
             while not stop_reader.is_set():
                 try:
                     line = resp.readline()
@@ -353,6 +362,7 @@ class Engine:
                 except Exception:
                     pass
             self._resp = None
+            self._sock = None
             out.put(None)
 
     def _session(self, ipc):
