@@ -10,6 +10,7 @@ the tray icon is driven through Win32 via ctypes, the settings dialog is tkinter
 import ctypes
 import os
 import queue
+import subprocess
 import sys
 import threading
 import traceback
@@ -207,6 +208,7 @@ class Tray:
 
         menu = user32.CreatePopupMenu()
         user32.AppendMenuW(menu, MF_STRING | (MF_CHECKED if enabled else 0), 1, "Enabled")
+        user32.AppendMenuW(menu, MF_STRING | (MF_CHECKED if startup_enabled() else 0), 5, "Start with Windows")
         user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
         user32.AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, ("Status: " + status)[:60])
         user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
@@ -227,6 +229,8 @@ class Tray:
 
         if cmd == 1:
             self.on_action("toggle")
+        elif cmd == 5:
+            self.on_action("startup")
         elif cmd == 2:
             self.on_action("settings")
         elif cmd == 3:
@@ -254,6 +258,55 @@ class Tray:
 
 
 LOG_PATH = os.path.join(zaparoo_core.SCRIPT_DIR, "nowplaying.log")
+
+CREATE_NO_WINDOW = 0x08000000
+
+
+def startup_lnk_path():
+    return os.path.join(
+        os.environ["APPDATA"],
+        "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
+        "MiSTerNowPlaying.lnk",
+    )
+
+
+def startup_enabled():
+    return os.path.isfile(startup_lnk_path())
+
+
+def set_startup(enabled):
+    """Create or remove the per-user Run-at-login shortcut for this install.
+
+    From the frozen exe the shortcut points at the exe itself; from source it
+    points at pythonw (no console window) running tray_app.py.
+    """
+    lnk = startup_lnk_path()
+    if not enabled:
+        if os.path.isfile(lnk):
+            os.remove(lnk)
+        return
+    if getattr(sys, "frozen", False):
+        target, args, workdir = sys.executable, "", os.path.dirname(sys.executable)
+    else:
+        pydir = os.path.dirname(sys.executable)
+        pythonw = os.path.join(pydir, "pythonw.exe")
+        target = pythonw if os.path.isfile(pythonw) else os.path.join(pydir, "python.exe")
+        args = '"%s"' % os.path.join(zaparoo_core.SCRIPT_DIR, "tray_app.py")
+        workdir = zaparoo_core.SCRIPT_DIR
+    ps = (
+        "$ws = New-Object -ComObject WScript.Shell; "
+        "$lnk = $ws.CreateShortcut('%s'); "
+        "$lnk.TargetPath = '%s'; "
+        "$lnk.Arguments = '%s'; "
+        "$lnk.WorkingDirectory = '%s'; "
+        "$lnk.WindowStyle = 7; "
+        "$lnk.Save()" % (lnk, target, args, workdir)
+    )
+    subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps],
+        check=True,
+        creationflags=CREATE_NO_WINDOW,
+    )
 
 
 def log(message):
@@ -337,6 +390,12 @@ def main():
                     with state["lock"]:
                         new_value = not state["enabled"]
                     apply_enabled(new_value)
+                elif action == "startup":
+                    try:
+                        set_startup(not startup_enabled())
+                    except (OSError, subprocess.SubprocessError) as e:
+                        log("startup toggle failed: %s" % e)
+                        messagebox.showerror(APP_NAME, "Could not update startup: %s" % e)
                 elif action == "settings":
                     open_settings()
                 elif action == "open_log":

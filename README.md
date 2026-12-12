@@ -157,8 +157,8 @@ python tray_app.py
 ```
 
 - **Left-click** the icon to toggle it on or off.
-- **Right-click** for the menu: Enabled, the current status, Settings..., Open log,
-  Exit.
+- **Right-click** for the menu: Enabled, Start with Windows, the current status,
+  Settings..., Open log, Exit.
 - The icon is a green play badge when on, a grey pause badge when off.
 - `python tray_app.py --settings` opens the settings dialog straight away.
 
@@ -171,8 +171,10 @@ python zaparoo_discord_nowplaying.py
 Either way, leave it running while you play. It reconnects automatically if Discord
 restarts, the MiSTer reboots, or the network drops.
 
-To have it start automatically when you log into Windows, put a shortcut to it in
-the `shell:startup` folder (type that into the Windows Run dialog to open it).
+To have it start automatically when you log into Windows, right-click the tray icon
+and tick **Start with Windows** — the same menu unticks it. It creates a shortcut in
+your Startup folder pointing at the running install (from source it uses `pythonw`,
+so no console window appears at login).
 
 ### 5. Optional: build a standalone .exe
 
